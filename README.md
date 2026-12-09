@@ -16,6 +16,8 @@
 [![Tests](https://img.shields.io/badge/tests-8%20passing-2EA44F)](tests/test_predict.py)
 [![Data](https://img.shields.io/badge/data-UCI%20Bank%20Marketing-6E5494)](https://archive.ics.uci.edu/dataset/222/bank+marketing)
 [![Data license](https://img.shields.io/badge/data%20license-CC%20BY%204.0-lightgrey)](https://creativecommons.org/licenses/by/4.0/)
+[![Release](https://img.shields.io/github/v/release/HilKalathiya/bank-marketing-propensity-model?label=release&color=257de0)](https://github.com/HilKalathiya/bank-marketing-propensity-model/releases)
+[![Model card](https://img.shields.io/badge/model%20card-read-191919)](MODEL_CARD.md)
 
 </div>
 
@@ -42,6 +44,12 @@ that is only known after the call, in particular `duration`.
 - **Inputs used:** 19 (9 numeric, 10 categorical). `duration` is excluded as post-call leakage.
 - **Validation:** 80/20 stratified split with `random_state=42`, then 5-fold `StratifiedKFold` on the training part only.
 - **Final model:** Random Forest with balanced class weights, inside a single scikit-learn `Pipeline`.
+
+### Downloads
+
+The trained model, results, SVG figures and documentation are attached to each
+[GitHub release](https://github.com/HilKalathiya/bank-marketing-propensity-model/releases), with SHA-256 checksums.
+A one-page summary of the model is in the [model card](MODEL_CARD.md).
 
 ### Quick start
 
@@ -502,6 +510,7 @@ bank-marketing-propensity-model/
 ├── eda.ipynb                      # Task 1: exploratory analysis, plus results review
 ├── model.joblib                   # fitted Pipeline (preprocessing + model)
 ├── model_meta.json                # chosen model, threshold, feature list
+├── MODEL_CARD.md                  # one-page summary of the released model
 ├── example_input.json             # valid customer record (no duration)
 ├── example_input_unseen.json      # record with an unseen category
 ├── requirements.txt

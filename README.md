@@ -2,7 +2,9 @@
 
 # Bank Marketing Subscription Prediction
 
-### A leakage-safe propensity model for term-deposit campaigns
+**Technical Assessment / Set E**
+
+### Mixed-type data / Imbalanced binary classification
 
 **Hil Kalathiya**
 
@@ -48,19 +50,19 @@ python predict.py --input example_input.json     # predicts one new customer
 
 | Section | Assessment area | Marks |
 |---|---|---|
-| [Task 1. Data exploration](#task-1-data-exploration) | Exploratory data analysis | 15 |
-| [Task 2. Preprocessing and split](#task-2-preprocessing-and-split) | Data preprocessing | 10 |
-| [Task 3. Model development and cross-validation](#task-3-model-development-and-cross-validation) | Model development | 15 |
-| [Task 4. Evaluation and error analysis](#task-4-evaluation-and-error-analysis) | Model evaluation | 15 |
-| [Task 5. Model serialization and inference](#task-5-model-serialization-and-inference) | Inference and packaging | 10 |
-| [Task 6. README and reproducibility](#task-6-readme-and-reproducibility) | Documentation | 5 |
+| [Task 1 \| Data exploration](#task-1--data-exploration) | Exploratory data analysis | 15 |
+| [Task 2 \| Preprocessing and split](#task-2--preprocessing-and-split) | Data preprocessing | 10 |
+| [Task 3 \| Model development and cross-validation](#task-3--model-development-and-cross-validation) | Model development | 15 |
+| [Task 4 \| Evaluation and error analysis](#task-4--evaluation-and-error-analysis) | Model evaluation | 15 |
+| [Task 5 \| Model serialization and inference](#task-5--model-serialization-and-inference) | Inference and packaging | 10 |
+| [Task 6 \| README and reproducibility](#task-6--readme-and-reproducibility) | Documentation | 5 |
 | [Special reasoning question](#special-reasoning-question) | | |
-| [Bonus. FastAPI /predict endpoint](#bonus-fastapi-predict-endpoint) | Optional bonus | +5 |
+| [Optional bonus \| FastAPI /predict endpoint](#optional-bonus--fastapi-predict-endpoint) | Optional bonus | +5 |
 | [References](#references) | | |
 
 ---
 
-## Task 1. Data exploration
+## Task 1 | Data exploration
 
 | Requirement | Where it is covered |
 |---|---|
@@ -95,7 +97,7 @@ There are no empty cells, but six categorical fields use the text `"unknown"` fo
 | Field | "unknown" rows | Share |
 |---|---|---|
 | `default` | 803 | 19.5% |
-| `education` | 167 | 4.1% |
+| `education` | 167 | 4.05% |
 | `housing` | 105 | 2.5% |
 | `loan` | 105 | 2.5% |
 | `job` | 39 | 0.9% |
@@ -170,7 +172,7 @@ The model is used **when planning a call**, so every input must be known at that
 
 ---
 
-## Task 2. Preprocessing and split
+## Task 2 | Preprocessing and split
 
 | Requirement | Where it is covered |
 |---|---|
@@ -231,7 +233,7 @@ flowchart LR
 
 ---
 
-## Task 3. Model development and cross-validation
+## Task 3 | Model development and cross-validation
 
 | Requirement | Where it is covered |
 |---|---|
@@ -275,7 +277,7 @@ So accuracy rewards ignoring the minority class. Models are compared on average 
 
 ---
 
-## Task 4. Evaluation and error analysis
+## Task 4 | Evaluation and error analysis
 
 | Requirement | Where it is covered |
 |---|---|
@@ -361,7 +363,7 @@ The most confident mistakes are saved in `results/misclassified_examples.csv`.
 
 ---
 
-## Task 5. Model serialization and inference
+## Task 5 | Model serialization and inference
 
 | Requirement | Where it is covered |
 |---|---|
@@ -414,7 +416,7 @@ These cases are covered by automated tests in `tests/test_predict.py`, including
 
 ---
 
-## Task 6. README and reproducibility
+## Task 6 | README and reproducibility
 
 | Requirement | Where it is covered |
 |---|---|
@@ -514,7 +516,7 @@ run in practice, because the value never exists when the decision is made.
 
 ---
 
-## Bonus. FastAPI /predict endpoint
+## Optional bonus | FastAPI /predict endpoint
 
 `api.py` serves the same saved model.
 

@@ -11,3 +11,6 @@ venv/
 
 # Local copy of the assignment brief (not part of the submission)
 Set_E_Bank_Marketing_Candidate_Assignment.pdf
+
+# Intermediate HTML of the results paper (rebuilt by report/build_report.py)
+report/results_paper.html

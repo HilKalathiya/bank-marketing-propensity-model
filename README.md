@@ -18,6 +18,7 @@
 [![Data license](https://img.shields.io/badge/data%20license-CC%20BY%204.0-lightgrey)](https://creativecommons.org/licenses/by/4.0/)
 [![Release](https://img.shields.io/github/v/release/HilKalathiya/bank-marketing-propensity-model?label=release&color=257de0)](https://github.com/HilKalathiya/bank-marketing-propensity-model/releases)
 [![Model card](https://img.shields.io/badge/model%20card-read-191919)](MODEL_CARD.md)
+[![Paper](https://img.shields.io/badge/results%20paper-PDF-B31B1B?logo=adobeacrobatreader&logoColor=white)](report/results_paper.pdf)
 
 </div>
 
@@ -49,7 +50,8 @@ that is only known after the call, in particular `duration`.
 
 The trained model, results, SVG figures and documentation are attached to each
 [GitHub release](https://github.com/HilKalathiya/bank-marketing-propensity-model/releases), with SHA-256 checksums.
-A one-page summary of the model is in the [model card](MODEL_CARD.md).
+A one-page summary of the model is in the [model card](MODEL_CARD.md), and the full study is written up as a
+9-page research paper, [**results_paper.pdf**](report/results_paper.pdf) (vector figures, every number generated from the saved run).
 
 ### Quick start
 
@@ -511,6 +513,10 @@ bank-marketing-propensity-model/
 ├── model.joblib                   # fitted Pipeline (preprocessing + model)
 ├── model_meta.json                # chosen model, threshold, feature list
 ├── MODEL_CARD.md                  # one-page summary of the released model
+├── report/
+│   ├── results_paper.pdf          # results paper in research-paper structure
+│   ├── build_report.py            # rebuilds the paper from results/ and figures/
+│   └── paper.css                  # print layout of the paper
 ├── example_input.json             # valid customer record (no duration)
 ├── example_input_unseen.json      # record with an unseen category
 ├── requirements.txt

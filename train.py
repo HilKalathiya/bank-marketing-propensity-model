@@ -501,11 +501,11 @@ def main():
     (RESULTS_DIR / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
 
     # Figures.
-    plot_cv_comparison(summary, FIGURES_DIR / "cv_model_comparison.png")
-    plot_confusion(final["confusion_matrix"], threshold, FIGURES_DIR / "confusion_matrix.png")
-    plot_pr_curve(y_test.to_numpy(), test_proba, threshold, FIGURES_DIR / "precision_recall_curve.png")
-    plot_threshold_workload(workload, threshold, FIGURES_DIR / "threshold_workload.png")
-    plot_feature_importance(final_pipeline, best_id, FIGURES_DIR / "feature_importance.png")
+    plot_cv_comparison(summary, FIGURES_DIR / "cv_model_comparison.svg")
+    plot_confusion(final["confusion_matrix"], threshold, FIGURES_DIR / "confusion_matrix.svg")
+    plot_pr_curve(y_test.to_numpy(), test_proba, threshold, FIGURES_DIR / "precision_recall_curve.svg")
+    plot_threshold_workload(workload, threshold, FIGURES_DIR / "threshold_workload.svg")
+    plot_feature_importance(final_pipeline, best_id, FIGURES_DIR / "feature_importance.svg")
 
     print(f"\nSaved: {MODEL_PATH.name}, {MODEL_META_PATH.name}, results/, figures/")
     print(f"Total time: {time.time() - start:.1f} s")

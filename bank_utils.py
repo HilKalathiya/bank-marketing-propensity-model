@@ -104,6 +104,8 @@ def set_plot_style():
             "figure.dpi": 110,
             "savefig.dpi": 160,
             "savefig.bbox": "tight",
+            "svg.fonttype": "path",  # text as outlines: looks the same on every machine
+            "svg.hashsalt": "bank-marketing",  # stable ids, so re-runs give identical SVG files
             "savefig.pad_inches": 0.25,
             # Text colours: dark ink for titles and values, soft grey for axes.
             "text.color": INK,

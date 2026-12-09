@@ -71,7 +71,7 @@ python predict.py --input example_input.json     # predicts one new customer
 
 <a name="task-1"></a>
 
-![Task 1 | Data exploration](assets/banners/task1.png)
+![Task 1 | Data exploration](assets/banners/task1.svg)
 
 > [!NOTE]
 > **What the brief asks for, and where it is answered**
@@ -94,8 +94,8 @@ There are no empty cells, but six categorical fields use the text `"unknown"` fo
 
 <table>
 <tr>
-<td width="50%"><img src="figures/class_distribution.png" alt="Class distribution"></td>
-<td width="50%"><img src="figures/unknown_values.png" alt="Unknown values per field"></td>
+<td width="50%"><img src="figures/class_distribution.svg" alt="Class distribution"></td>
+<td width="50%"><img src="figures/unknown_values.svg" alt="Unknown values per field"></td>
 </tr>
 <tr>
 <td align="center"><b>Figure 1.</b> Class distribution</td>
@@ -121,16 +121,16 @@ There are no empty cells, but six categorical fields use the text `"unknown"` fo
 
 <table>
 <tr>
-<td width="50%"><img src="figures/rate_by_poutcome.png" alt="Rate by previous outcome"></td>
-<td width="50%"><img src="figures/rate_by_job.png" alt="Rate by job"></td>
+<td width="50%"><img src="figures/rate_by_poutcome.svg" alt="Rate by previous outcome"></td>
+<td width="50%"><img src="figures/rate_by_job.svg" alt="Rate by job"></td>
 </tr>
 <tr>
 <td align="center"><b>Figure 3.</b> By previous campaign outcome</td>
 <td align="center"><b>Figure 4.</b> By job</td>
 </tr>
 <tr>
-<td><img src="figures/rate_by_month.png" alt="Rate by month"></td>
-<td><img src="figures/rate_by_campaign.png" alt="Rate by contacts"></td>
+<td><img src="figures/rate_by_month.svg" alt="Rate by month"></td>
+<td><img src="figures/rate_by_campaign.svg" alt="Rate by contacts"></td>
 </tr>
 <tr>
 <td align="center"><b>Figure 5.</b> By month of contact</td>
@@ -156,7 +156,7 @@ After removing `duration`, the model uses **9 numeric + 10 categorical = 19 inpu
 
 The model is used **when planning a call**, so every input must be known at that moment.
 
-<p align="center"><img src="figures/duration_leakage.png" width="60%" alt="Duration by outcome"></p>
+<p align="center"><img src="figures/duration_leakage.svg" width="60%" alt="Duration by outcome"></p>
 <p align="center"><b>Figure 7.</b> Call duration by outcome: median 458 s for "yes", 165 s for "no"</p>
 
 - **`duration`**: not known before the call, because it is measured during the call. **Excluded.**
@@ -171,7 +171,7 @@ The model is used **when planning a call**, so every input must be known at that
 
 <a name="task-2"></a>
 
-![Task 2 | Preprocessing and split](assets/banners/task2.png)
+![Task 2 | Preprocessing and split](assets/banners/task2.svg)
 
 > [!NOTE]
 > **What the brief asks for, and where it is answered**
@@ -242,7 +242,7 @@ flowchart LR
 
 <a name="task-3"></a>
 
-![Task 3 | Model development and cross-validation](assets/banners/task3.png)
+![Task 3 | Model development and cross-validation](assets/banners/task3.svg)
 
 > [!NOTE]
 > **What the brief asks for, and where it is answered**
@@ -270,7 +270,7 @@ The scores come from `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 
 <sub>Precision, recall and F1 are for the class "yes". Per-fold scores are in <code>results/cv_folds.csv</code>.</sub>
 
-<p align="center"><img src="figures/cv_model_comparison.png" width="85%" alt="Cross-validation comparison"></p>
+<p align="center"><img src="figures/cv_model_comparison.svg" width="85%" alt="Cross-validation comparison"></p>
 <p align="center"><b>Figure 9.</b> Cross-validation comparison. Whiskers show one standard deviation across folds.</p>
 
 ### 3.3 Effect of class imbalance
@@ -288,7 +288,7 @@ Accuracy rewards ignoring the minority class, so the models are compared on aver
 
 <a name="task-4"></a>
 
-![Task 4 | Evaluation and error analysis](assets/banners/task4.png)
+![Task 4 | Evaluation and error analysis](assets/banners/task4.svg)
 
 > [!NOTE]
 > **What the brief asks for, and where it is answered**
@@ -316,8 +316,8 @@ These are the results for the Random Forest (balanced) at threshold 0.49, evalua
 
 <table>
 <tr>
-<td width="46%"><img src="figures/confusion_matrix.png" alt="Confusion matrix"></td>
-<td width="54%"><img src="figures/precision_recall_curve.png" alt="Precision-recall curve"></td>
+<td width="46%"><img src="figures/confusion_matrix.svg" alt="Confusion matrix"></td>
+<td width="54%"><img src="figures/precision_recall_curve.svg" alt="Precision-recall curve"></td>
 </tr>
 <tr>
 <td align="center"><b>Figure 10.</b> Confusion matrix: TN 678, FP 56, FN 43, TP 47</td>
@@ -357,7 +357,7 @@ for random calling. For a campaign, recall, precision and average precision for 
 
 </div>
 
-<p align="center"><img src="figures/threshold_workload.png" width="75%" alt="Threshold vs workload"></p>
+<p align="center"><img src="figures/threshold_workload.svg" width="75%" alt="Threshold vs workload"></p>
 <p align="center"><b>Figure 12.</b> Recall, precision and call volume against the threshold (test set)</p>
 
 - **A lower threshold** gives a longer call list: more subscribers are found, but more calls are wasted. At 0.20 the team calls half the list and finds three quarters of the subscribers.
@@ -376,7 +376,7 @@ The most confident mistakes are saved in `results/misclassified_examples.csv`.
 > This is a 30-year-old technician, never contacted before, reached by landline in May, while Euribor was 4.86%.
 > Every condition sits in the lowest-rate groups (May 6.5%, landline 5.2%). Only information from the call itself would reveal the interest, and the model must not use that.
 
-<p align="center"><img src="figures/feature_importance.png" width="62%" alt="Feature importance"></p>
+<p align="center"><img src="figures/feature_importance.svg" width="62%" alt="Feature importance"></p>
 <p align="center"><b>Figure 13.</b> Top 15 features of the final model (impurity-based importance)</p>
 
 <div align="right"><a href="#contents">Back to contents</a></div>
@@ -385,7 +385,7 @@ The most confident mistakes are saved in `results/misclassified_examples.csv`.
 
 <a name="task-5"></a>
 
-![Task 5 | Model serialization and inference](assets/banners/task5.png)
+![Task 5 | Model serialization and inference](assets/banners/task5.svg)
 
 > [!NOTE]
 > **What the brief asks for, and where it is answered**
@@ -439,7 +439,7 @@ All of these cases are covered by automated tests in `tests/test_predict.py`. Th
 
 <a name="task-6"></a>
 
-![Task 6 | README and reproducibility](assets/banners/task6.png)
+![Task 6 | README and reproducibility](assets/banners/task6.svg)
 
 > [!NOTE]
 > **What the brief asks for, and where it is answered**
@@ -524,7 +524,7 @@ bank-marketing-propensity-model/
 
 <a name="reasoning"></a>
 
-![Special reasoning question](assets/banners/reasoning.png)
+![Special reasoning question](assets/banners/reasoning.svg)
 
 > *What is the difference between a feature that is correlated with the target and a feature that is unavailable at the time of prediction?*
 
@@ -545,7 +545,7 @@ run in practice, because the value never exists when the decision is made.
 
 <a name="bonus"></a>
 
-![Optional bonus | FastAPI /predict endpoint](assets/banners/bonus.png)
+![Optional bonus | FastAPI /predict endpoint](assets/banners/bonus.svg)
 
 `api.py` serves the same saved model.
 

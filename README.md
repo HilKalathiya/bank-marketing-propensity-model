@@ -34,10 +34,10 @@ that is only known after the call, in particular `duration`.
 
 | Average precision | Recall (yes) | Precision (yes) | ROC AUC |
 |:---:|:---:|:---:|:---:|
-| **0.430** | **0.52** | **0.46** | **0.77** |
-| baseline 0.109 | 47 of 90 found | 1 in 2 calls converts | baseline 0.50 |
+| **0.448** | **0.50** | **0.43** | **0.78** |
+| baseline 0.109 | 45 of 90 found | 4x random calling | baseline 0.50 |
 
-<sub>Held-out test set, 824 customers. Random Forest with balanced class weights, threshold 0.49.</sub>
+<sub>Held-out test set, 824 customers. Tuned Random Forest with balanced class weights, threshold 0.54.</sub>
 
 </div>
 
@@ -265,7 +265,14 @@ flowchart LR
 - **Dummy** (`strategy="most_frequent"`): the lower bound. It always predicts "no".
 - **Logistic Regression, no class weights:** shows what happens when the imbalance is ignored.
 - **Logistic Regression** (`class_weight="balanced"`): the linear, interpretable candidate.
-- **Random Forest** (300 trees, `min_samples_leaf=5`, `class_weight="balanced_subsample"`): the non-linear candidate.
+- **Random Forest** (500 trees, `class_weight="balanced_subsample"`): the non-linear candidate.
+
+**Tuning.** Before the comparison, both real models were tuned with `GridSearchCV` on the same 5 training folds, scored by average precision. The test set played no part.
+
+- **Random Forest:** `min_samples_leaf` in {5, 10, 20, 40} x `max_features` in {sqrt, 0.3, 0.5}. Best: `min_samples_leaf=20`, `max_features=0.3`.
+- **Logistic Regression (balanced):** `C` in {0.01, 0.05, 0.2, 1.0}. Best: `C=0.2`.
+
+All 16 settings and their scores are in `results/tuning_results.csv`.
 
 ### 3.2 Cross-validation results
 
@@ -275,8 +282,8 @@ The scores come from `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
 | Dummy | 0.890 ± 0.001 | 0.000 | 0.000 | 0.000 | 0.110 ± 0.001 | 0.500 |
 | LogReg, no weights | 0.899 ± 0.007 | 0.594 ± 0.074 | 0.236 ± 0.072 | 0.333 ± 0.080 | 0.434 ± 0.066 | 0.770 ± 0.038 |
-| LogReg, balanced | 0.815 ± 0.012 | 0.321 ± 0.019 | 0.615 ± 0.064 | 0.421 ± 0.026 | 0.430 ± 0.066 | 0.766 ± 0.036 |
-| **Random Forest, balanced** | 0.873 ± 0.016 | 0.441 ± 0.054 | 0.560 ± 0.076 | **0.492 ± 0.056** | **0.443 ± 0.070** | 0.771 ± 0.031 |
+| LogReg, balanced, tuned | 0.817 ± 0.017 | 0.326 ± 0.031 | 0.621 ± 0.060 | 0.427 ± 0.035 | 0.436 ± 0.064 | 0.769 ± 0.036 |
+| **Random Forest, balanced, tuned** | 0.859 ± 0.014 | 0.403 ± 0.039 | 0.585 ± 0.063 | **0.476 ± 0.044** | **0.451 ± 0.068** | 0.770 ± 0.033 |
 
 <sub>Precision, recall and F1 are for the class "yes". Per-fold scores are in <code>results/cv_folds.csv</code>.</sub>
 
@@ -288,7 +295,7 @@ The scores come from `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 - The **Dummy** model is 89% accurate but finds no subscribers at all.
 - **Logistic Regression without weights** is the most *accurate* model (0.899), yet it finds fewer than a quarter of subscribers (recall 0.24).
 - With **`class_weight="balanced"`**, each "yes" row counts about eight times as much in training. Recall rises to about 0.6, while precision and accuracy fall.
-- **Average precision barely moves** (0.434 vs 0.430). Class weights shift the decision point; they do not change how well customers are ranked.
+- **Average precision barely moves** (0.434 vs 0.436). Class weights shift the decision point; they do not change how well customers are ranked.
 
 Accuracy rewards ignoring the minority class, so the models are compared on average precision, F1, recall and precision for "yes".
 
@@ -309,18 +316,18 @@ Accuracy rewards ignoring the minority class, so the models are compared on aver
 
 ### 4.1 Test-set metrics
 
-These are the results for the Random Forest (balanced) at threshold 0.49, evaluated once on the 824 held-out customers (90 of them "yes").
+These are the results for the tuned Random Forest (balanced) at threshold 0.54, evaluated once on the 824 held-out customers (90 of them "yes").
 
 <div align="center">
 
 | Metric | Model | Always "no" |
 |---|:---:|:---:|
-| Accuracy | 0.880 | 0.891 |
-| Precision (yes) | **0.456** | 0.000 |
-| Recall (yes) | **0.522** | 0.000 |
-| F1 (yes) | **0.487** | 0.000 |
-| Average precision | **0.430** | 0.109 |
-| ROC AUC | **0.768** | 0.500 |
+| Accuracy | 0.874 | 0.891 |
+| Precision (yes) | **0.433** | 0.000 |
+| Recall (yes) | **0.500** | 0.000 |
+| F1 (yes) | **0.464** | 0.000 |
+| Average precision | **0.448** | 0.109 |
+| ROC AUC | **0.778** | 0.500 |
 
 </div>
 
@@ -330,27 +337,29 @@ These are the results for the Random Forest (balanced) at threshold 0.49, evalua
 <td width="54%"><img src="figures/precision_recall_curve.svg" alt="Precision-recall curve"></td>
 </tr>
 <tr>
-<td align="center"><b>Figure 10.</b> Confusion matrix: TN 678, FP 56, FN 43, TP 47</td>
+<td align="center"><b>Figure 10.</b> Confusion matrix: TN 675, FP 59, FN 45, TP 45</td>
 <td align="center"><b>Figure 11.</b> Precision-recall curve</td>
 </tr>
 </table>
 
-Test scores are close to the CV estimates (average precision 0.430 vs 0.443, F1 0.487 vs 0.492), so the model is not overfitting.
+Test scores are close to the CV estimates (average precision 0.448 vs 0.451, F1 0.464 vs 0.476), so the model is not overfitting.
+
+Compared with the untuned forest (300 trees, `min_samples_leaf=5`), tuning raised the ranking scores on the test set: average precision 0.430 to 0.448 and ROC AUC 0.768 to 0.778. At the chosen threshold it calls about the same number of customers (104 vs 103) and finds 2 fewer subscribers (45 vs 47), a difference well within the noise of a 90-subscriber test set.
 
 ### 4.2 Why "always no" is useless
 
-The always-"no" baseline is *more* accurate than the model (0.891 vs 0.880), because 89% of customers say no. But it recommends no
+The always-"no" baseline is *more* accurate than the model (0.891 vs 0.874), because 89% of customers say no. But it recommends no
 calls and finds **none** of the 90 subscribers, so it has no business value.
 
-The model calls 103 people (12.5% of the list) and finds 47 subscribers. That is about **1 in 2 calls converting**, against **1 in 9**
+The model calls 104 people (12.6% of the list) and finds 45 subscribers. That is about **1 in 2.3 calls converting**, against **1 in 9**
 for random calling. For a campaign, recall, precision and average precision for "yes" are the measures that matter.
 
 ### 4.3 Model choice
 
 - **Rule, fixed in advance:** pick the highest mean CV average precision. It measures ranking quality independent of any threshold and is not inflated by the majority class.
-- **Result:** Random Forest scores 0.443 against 0.430 for Logistic Regression. It also has the best CV F1 (0.492 vs 0.421).
+- **Result:** the tuned Random Forest scores 0.451 against 0.436 for the tuned Logistic Regression. It also has the best CV F1 (0.476 vs 0.427).
 - **Caveat:** the gap is within one standard deviation, so the two models are close. Logistic Regression is a simpler, more explainable alternative.
-- **Threshold 0.49:** chosen to maximise F1 on *out-of-fold* training predictions (`cross_val_predict`), before the test set was used.
+- **Threshold 0.54:** chosen to maximise F1 on *out-of-fold* training predictions (`cross_val_predict`), before the test set was used.
 
 ### 4.4 Threshold and outreach workload
 
@@ -358,31 +367,31 @@ for random calling. For a campaign, recall, precision and average precision for 
 
 | Threshold | Customers called | Subscribers found | Precision | Recall | Calls per sale |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| 0.20 | 413 (50.1%) | 68 of 90 | 0.165 | 0.756 | 6.1 |
-| 0.30 | 204 (24.8%) | 58 of 90 | 0.284 | 0.644 | 3.5 |
-| 0.40 | 139 (16.9%) | 52 of 90 | 0.374 | 0.578 | 2.7 |
-| **0.49** | **103 (12.5%)** | **47 of 90** | **0.456** | **0.522** | **2.2** |
-| 0.60 | 79 (9.6%) | 38 of 90 | 0.481 | 0.422 | 2.1 |
-| 0.70 | 54 (6.6%) | 27 of 90 | 0.500 | 0.300 | 2.0 |
+| 0.20 | 567 (68.8%) | 82 of 90 | 0.145 | 0.911 | 6.9 |
+| 0.30 | 324 (39.3%) | 65 of 90 | 0.201 | 0.722 | 5.0 |
+| 0.40 | 164 (19.9%) | 59 of 90 | 0.360 | 0.656 | 2.8 |
+| **0.54** | **104 (12.6%)** | **45 of 90** | **0.433** | **0.500** | **2.3** |
+| 0.60 | 93 (11.3%) | 40 of 90 | 0.430 | 0.444 | 2.3 |
+| 0.70 | 73 (8.9%) | 34 of 90 | 0.466 | 0.378 | 2.1 |
 
 </div>
 
 <p align="center"><img src="figures/threshold_workload.svg" width="75%" alt="Threshold vs workload"></p>
 <p align="center"><b>Figure 12.</b> Recall, precision and call volume against the threshold (test set)</p>
 
-- **A lower threshold** gives a longer call list: more subscribers are found, but more calls are wasted. At 0.20 the team calls half the list and finds three quarters of the subscribers.
-- **A higher threshold** gives fewer, better-targeted calls, but more subscribers are missed. At 0.70 only 54 calls are made, and 70% of subscribers are missed.
+- **A lower threshold** gives a longer call list: more subscribers are found, but more calls are wasted. At 0.20 the team calls 69% of the list and finds 91% of the subscribers.
+- **A higher threshold** gives fewer, better-targeted calls, but more subscribers are missed. At 0.70 only 73 calls are made, and 62% of subscribers are missed.
 - The threshold is stored in `model_meta.json`, so it can be matched to call-centre capacity without retraining.
 
 ### 4.5 Misclassification examples
 
 The most confident mistakes are saved in `results/misclassified_examples.csv`.
 
-> **False positive (row 673): predicted "yes" with probability 0.88, but the customer said "no".**
+> **False positive (row 673): predicted "yes" with probability 0.90, but the customer said "no".**
 > This is a 25-year-old admin worker whose previous campaign was a *success*. They were last contacted 1 day earlier, reached by mobile in September, while Euribor was 0.81%.
 > Every strong pre-call signal says yes, since 64.8% of previous successes subscribe again. But about a third of such customers still decline, for reasons that are not in the data.
 
-> **False negative (row 3199): predicted "no" with probability 0.08, but the customer said "yes".**
+> **False negative (row 3199): predicted "no" with probability 0.10, but the customer said "yes".**
 > This is a 30-year-old technician, never contacted before, reached by landline in May, while Euribor was 4.86%.
 > Every condition sits in the lowest-rate groups (May 6.5%, landline 5.2%). Only information from the call itself would reveal the interest, and the model must not use that.
 
@@ -416,8 +425,8 @@ python predict.py --input example_input.json
 ```
 ```
 prediction:      no
-probability_yes: 0.1304
-threshold:       0.49  (Random Forest (balanced))
+probability_yes: 0.1430
+threshold:       0.54  (Random Forest (balanced))
 ```
 
 An **unseen category** (`job = "astronaut"`) is handled without error:
@@ -427,8 +436,8 @@ python predict.py --input example_input_unseen.json
 ```
 ```
 prediction:      yes
-probability_yes: 0.8341
-threshold:       0.49  (Random Forest (balanced))
+probability_yes: 0.9000
+threshold:       0.54  (Random Forest (balanced))
 note: Unseen category handled safely (treated as no known value): job='astronaut'
 ```
 
@@ -500,6 +509,7 @@ bank-marketing-propensity-model/
 ├── results/
 │   ├── cv_results.csv             # mean and std of every CV metric per model
 │   ├── cv_folds.csv               # score of every model in every fold
+│   ├── tuning_results.csv         # every hyperparameter setting tried, with its CV score
 │   ├── metrics.json               # final test metrics, baseline, data summary
 │   ├── threshold_workload.csv     # calls needed vs subscribers found per threshold
 │   └── misclassified_examples.csv # most confident mistakes
@@ -528,6 +538,7 @@ bank-marketing-propensity-model/
 - **Small sample:** only 451 subscribers, and scores vary across folds (average precision std about 0.07). *Next step:* train on the full 41,188-row `bank-additional-full.csv`.
 - **Time-bound economics:** the economic indicators are strong but describe 2008 to 2010. *Next step:* retrain on recent campaigns and validate with a time-based split.
 - **`campaign` is slightly optimistic:** it includes the current contact. *Next step:* use "contacts so far" when such a log exists.
+- **Tuned CV score is slightly optimistic:** the same folds chose the settings and scored them. The untouched test set (0.448) confirms the estimate.
 - **Uncalibrated probabilities:** class weights push scores upwards. *Next step:* apply `CalibratedClassifierCV` if exact probabilities are needed.
 - **Small groups:** March and December have under 50 calls each, so their rates are uncertain.
 - **Importance bias:** impurity importance favours numeric fields. *Next step:* use permutation importance or SHAP.
@@ -579,7 +590,7 @@ curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -
 Invoke-RestMethod -Uri http://127.0.0.1:8000/predict -Method Post -ContentType "application/json" -InFile example_input.json
 ```
 ```json
-{"prediction": "no", "probability_yes": 0.1304, "threshold": 0.49, "model": "Random Forest (balanced)", "notes": []}
+{"prediction": "no", "probability_yes": 0.1430, "threshold": 0.54, "model": "Random Forest (balanced)", "notes": []}
 ```
 
 - **`POST /predict`** scores one customer, using the same JSON as `example_input.json`.

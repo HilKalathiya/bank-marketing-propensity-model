@@ -1,8 +1,12 @@
 {
   "model_id": "random_forest",
   "model": "Random Forest (balanced)",
-  "threshold": 0.49,
+  "threshold": 0.54,
   "threshold_rule": "maximises F1 for 'yes' on out-of-fold training predictions",
+  "hyperparameters": {
+    "max_features": 0.3,
+    "min_samples_leaf": 20
+  },
   "required_features": [
     "age",
     "campaign",

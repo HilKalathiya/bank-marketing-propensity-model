@@ -117,6 +117,9 @@ def build_html(F):
     lr_u = cv.set_index("model_id").loc["logreg_unweighted"]
     rate = F["rate"]
     top5 = ", ".join(f"<code>{n}</code> ({v:.3f})" for n, v in F["imp"].head(5).items())
+    # Best grid-search setting per model, from the tuning step in train.py.
+    tuned = pd.read_csv(RESULTS_DIR / "tuning_results.csv").groupby("model", sort=False).first()["params"]
+    hyper = "; ".join(f"{name}: <code>{p.replace('model__', '')}</code>" for name, p in tuned.items())
 
     fp = F["wrong"][F["wrong"]["error"] == "false positive"].iloc[0] if "error" in F["wrong"] else F["wrong"].iloc[0]
     fn = F["wrong"][F["wrong"]["error"] == "false negative"].iloc[0] if "error" in F["wrong"] else F["wrong"].iloc[-1]
@@ -244,9 +247,13 @@ training becomes an all-zero vector instead of an error.</p>
 <h3>3.3 Models</h3>
 <p>We compare four models: a majority-class <b>Dummy</b> baseline; <b>Logistic Regression</b> without class
 weights, to show the effect of ignoring imbalance; <b>Logistic Regression</b> with
-<code>class_weight="balanced"</code>; and a <b>Random Forest</b> of 300 trees with <code>min_samples_leaf=5</code> and
+<code>class_weight="balanced"</code>; and a <b>Random Forest</b> of 500 trees with
 <code>class_weight="balanced_subsample"</code>. Class weighting makes each positive example count about eight
-times as much as a negative one during training.</p>
+times as much as a negative one during training. Both real models are tuned by grid search on the same five
+training folds, scored by average precision: for the forest, <code>min_samples_leaf</code> in {{5, 10, 20, 40}} and
+<code>max_features</code> in {{sqrt, 0.3, 0.5}}; for Logistic Regression, <code>C</code> in {{0.01, 0.05, 0.2, 1}}. The chosen
+settings are {hyper}. Because the same folds select and score the settings, the tuned cross-validation scores are
+slightly optimistic; the untouched test set gives the unbiased estimate.</p>
 
 <h2>4. Experimental setup</h2>
 <p>The data is split 80/20 with stratification on <code>y</code> and <code>random_state=42</code>

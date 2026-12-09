@@ -49,6 +49,7 @@ from sklearn.metrics import (
 )
 # Splitting and cross-validation tools.
 from sklearn.model_selection import (
+    GridSearchCV,
     StratifiedKFold,
     cross_val_predict,
     cross_validate,
@@ -86,8 +87,32 @@ TEST_SIZE = 0.20
 N_FOLDS = 5
 
 
-def make_models():
+# Small hyperparameter grids, searched with the same 5 folds on the training data only.
+# The test set plays no part in this choice.
+RF_GRID = {
+    "model__min_samples_leaf": [5, 10, 20, 40],  # minimum rows per leaf: larger = smoother trees
+    "model__max_features": ["sqrt", 0.3, 0.5],  # share of inputs each split may look at
+}
+LOGREG_GRID = {
+    "model__C": [0.01, 0.05, 0.2, 1.0],  # inverse regularisation strength: smaller = simpler model
+}
+
+
+def tune(estimator, grid, X_train, y_train, cv, name):
+    """Grid-search one model on the training folds by average precision; return the best settings."""
+    search = GridSearchCV(build_pipeline(estimator), grid, scoring="average_precision", cv=cv, n_jobs=-1)
+    search.fit(X_train, y_train)
+    table = pd.DataFrame(search.cv_results_)
+    table = table[["params", "mean_test_score", "std_test_score", "rank_test_score"]].sort_values("rank_test_score")
+    table.insert(0, "model", name)
+    best = {k.replace("model__", ""): v for k, v in search.best_params_.items()}
+    print(f"  {name}: best {best} (CV average precision {search.best_score_:.3f})")
+    return best, table
+
+
+def make_models(rf_params=None, logreg_C=1.0):
     """Return the candidate models, keyed by a short id, with a readable label each."""
+    rf_params = rf_params or {"min_samples_leaf": 5, "max_features": "sqrt"}
     return {
         # Baseline: always predicts the most common class ("no"). Any real model must beat it.
         "dummy": (
@@ -103,15 +128,15 @@ def make_models():
         # so the model cannot win by ignoring the rare class.
         "logreg": (
             "Logistic Regression (balanced)",
-            LogisticRegression(max_iter=2000, class_weight="balanced"),
+            LogisticRegression(max_iter=2000, class_weight="balanced", C=logreg_C),
         ),
-        # Random Forest: 300 trees, each leaf needs at least 5 rows (limits overfitting on a
-        # small dataset), and class weights recomputed for each tree's bootstrap sample.
+        # Random Forest: 500 trees; leaf size and features per split come from the tuning
+        # step, and class weights are recomputed for each tree's bootstrap sample.
         "random_forest": (
             "Random Forest (balanced)",
             RandomForestClassifier(
-                n_estimators=300,
-                min_samples_leaf=5,
+                n_estimators=500,
+                **rf_params,
                 class_weight="balanced_subsample",
                 random_state=RANDOM_STATE,
                 n_jobs=-1,
@@ -397,7 +422,20 @@ def main():
 
     # 3. Cross-validation on the training part only.
     cv = StratifiedKFold(n_splits=N_FOLDS, shuffle=True, random_state=RANDOM_STATE)
-    models = make_models()
+
+    # 3a. Tune the two real models on the training folds (test set untouched).
+    print("\nTuning hyperparameters (5-fold CV, average precision):")
+    rf_params, rf_table = tune(
+        RandomForestClassifier(n_estimators=500, class_weight="balanced_subsample",
+                               random_state=RANDOM_STATE, n_jobs=-1),
+        RF_GRID, X_train, y_train, cv, "Random Forest")
+    lr_params, lr_table = tune(
+        LogisticRegression(max_iter=3000, class_weight="balanced"),
+        LOGREG_GRID, X_train, y_train, cv, "Logistic Regression")
+    pd.concat([rf_table, lr_table]).to_csv(RESULTS_DIR / "tuning_results.csv", index=False)
+
+    # 3b. Cross-validate every model (with the tuned settings) on the same folds.
+    models = make_models(rf_params=rf_params, logreg_C=lr_params["C"])
     print("\nCross-validating (5 folds):")
     with warnings.catch_warnings():
         # The Dummy model gives every row the same score, which is expected; hide that note.
@@ -475,6 +513,7 @@ def main():
         "model": best_label,
         "threshold": threshold,
         "threshold_rule": "maximises F1 for 'yes' on out-of-fold training predictions",
+        "hyperparameters": rf_params if best_id == "random_forest" else lr_params,
         "required_features": REQUIRED_FEATURES,
         "excluded_features": LEAKAGE_COLUMNS,
         "sklearn_version": sklearn.__version__,

@@ -1,0 +1,17 @@
+model,params,mean_test_score,std_test_score,rank_test_score
+Random Forest,"{'model__max_features': 0.3, 'model__min_samples_leaf': 20}",0.4510378704520404,0.06074606691867155,1
+Random Forest,"{'model__max_features': 0.3, 'model__min_samples_leaf': 40}",0.4475543636673147,0.05476757865005348,2
+Random Forest,"{'model__max_features': 0.3, 'model__min_samples_leaf': 10}",0.4468467415247682,0.05901584644291711,3
+Random Forest,"{'model__max_features': 'sqrt', 'model__min_samples_leaf': 10}",0.4461174480361624,0.06343157459029088,4
+Random Forest,"{'model__max_features': 0.5, 'model__min_samples_leaf': 20}",0.4446224007026277,0.0616586055488412,5
+Random Forest,"{'model__max_features': 0.5, 'model__min_samples_leaf': 40}",0.44388633819034623,0.05656082533594634,6
+Random Forest,"{'model__max_features': 'sqrt', 'model__min_samples_leaf': 5}",0.44278930448388076,0.06113830938461956,7
+Random Forest,"{'model__max_features': 'sqrt', 'model__min_samples_leaf': 20}",0.44254417515977335,0.05872087600286555,8
+Random Forest,"{'model__max_features': 0.5, 'model__min_samples_leaf': 10}",0.44226444407016496,0.05823860343423118,9
+Random Forest,"{'model__max_features': 0.3, 'model__min_samples_leaf': 5}",0.4367978697972513,0.06383382949378416,10
+Random Forest,"{'model__max_features': 'sqrt', 'model__min_samples_leaf': 40}",0.43261666883174865,0.0633609654515425,11
+Random Forest,"{'model__max_features': 0.5, 'model__min_samples_leaf': 5}",0.4310955874743822,0.06101072461980107,12
+Logistic Regression,{'model__C': 0.2},0.4359034850803691,0.05738378184294132,1
+Logistic Regression,{'model__C': 0.05},0.43320278074645263,0.05994817440096581,2
+Logistic Regression,{'model__C': 0.01},0.430224858681261,0.0664115748364215,3
+Logistic Regression,{'model__C': 1.0},0.43013844238642013,0.05942421239954539,4

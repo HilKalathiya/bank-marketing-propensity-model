@@ -9,11 +9,11 @@ Full details are in the [README](README.md).
 
 | | |
 |---|---|
-| **Model** | Random Forest with balanced class weights (300 trees, `min_samples_leaf=5`, `class_weight="balanced_subsample"`) |
+| **Model** | Random Forest with balanced class weights (500 trees, `min_samples_leaf=20`, `max_features=0.3`, `class_weight="balanced_subsample"`), tuned by 5-fold CV on the training data |
 | **Packaging** | One scikit-learn `Pipeline` (pdays step + imputers + scaler + one-hot encoder + classifier), saved with `joblib` |
-| **File** | `model.joblib` (about 8.4 MB) and `model_meta.json` (threshold and feature list) |
+| **File** | `model.joblib` (about 5.5 MB) and `model_meta.json` (threshold and feature list) |
 | **Framework** | scikit-learn 1.6.0, Python 3.10 or later |
-| **Decision threshold** | 0.49, chosen to maximise F1 for "yes" on out-of-fold training predictions |
+| **Decision threshold** | 0.54, chosen to maximise F1 for "yes" on out-of-fold training predictions |
 | **Author** | Hil Kalathiya |
 
 > [!NOTE]
@@ -30,7 +30,7 @@ Full details are in the [README](README.md).
 - **Inputs (19):** `age`, `campaign`, `pdays`, `previous`, `emp.var.rate`, `cons.price.idx`, `cons.conf.idx`, `euribor3m`, `nr.employed`,
   `job`, `marital`, `education`, `default`, `housing`, `loan`, `contact`, `month`, `day_of_week`, `poutcome`.
 - **Excluded:** `duration`, because it is only known after the call (post-event leakage).
-- **Output:** probability of "yes", and a yes/no decision at threshold 0.49. Unseen categories are handled safely.
+- **Output:** probability of "yes", and a yes/no decision at threshold 0.54. Unseen categories are handled safely.
 
 ## Training data
 
@@ -41,15 +41,15 @@ Split 80/20 with stratification and `random_state=42` (3,295 train, 824 test). M
 
 | Metric | Cross-validation (train, 5 folds) | Held-out test (824 customers) | Always "no" baseline (test) |
 |---|:---:|:---:|:---:|
-| Average precision | 0.443 ± 0.070 | **0.430** | 0.109 |
-| ROC AUC | 0.771 ± 0.031 | **0.768** | 0.500 |
-| F1 (yes) | 0.492 ± 0.056 | **0.487** | 0.000 |
-| Recall (yes) | 0.560 ± 0.076 | **0.522** | 0.000 |
-| Precision (yes) | 0.441 ± 0.054 | **0.456** | 0.000 |
-| Accuracy | 0.873 ± 0.016 | 0.880 | 0.891 |
+| Average precision | 0.451 ± 0.068 | **0.448** | 0.109 |
+| ROC AUC | 0.770 ± 0.033 | **0.778** | 0.500 |
+| F1 (yes) | 0.476 ± 0.044 | **0.464** | 0.000 |
+| Recall (yes) | 0.585 ± 0.063 | **0.500** | 0.000 |
+| Precision (yes) | 0.403 ± 0.039 | **0.433** | 0.000 |
+| Accuracy | 0.859 ± 0.014 | 0.874 | 0.891 |
 
-Cross-validation values are at threshold 0.5; test values are at the chosen threshold 0.49.
-Test confusion matrix: TN 678, FP 56, FN 43, TP 47.
+Cross-validation values are at threshold 0.5; test values are at the chosen threshold 0.54.
+Test confusion matrix: TN 675, FP 59, FN 45, TP 45.
 
 ## Limitations
 

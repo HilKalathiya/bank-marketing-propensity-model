@@ -1,0 +1,7 @@
+row_id,age,campaign,pdays,previous,emp.var.rate,cons.price.idx,cons.conf.idx,euribor3m,nr.employed,job,marital,education,default,housing,loan,contact,month,day_of_week,poutcome,actual,probability_yes,predicted,error
+673,25,1,1,1,-3.4,92.379,-29.8,0.809,5017.5,admin.,single,university.degree,no,yes,no,cellular,sep,thu,success,no,0.883831351150285,yes,false positive
+2122,31,2,3,6,-1.1,94.767,-50.8,1.048,4963.6,admin.,single,university.degree,no,no,yes,cellular,nov,wed,success,no,0.8624459728549757,yes,false positive
+2154,30,2,999,0,-2.9,92.963,-40.8,1.268,5076.2,self-employed,married,university.degree,no,yes,no,cellular,jun,fri,nonexistent,no,0.8490094313792069,yes,false positive
+3199,30,2,999,0,1.1,93.994,-36.4,4.856,5191.0,technician,married,university.degree,no,yes,no,telephone,may,tue,nonexistent,yes,0.07647676469142757,no,false negative
+997,33,2,999,0,1.1,93.994,-36.4,4.855,5191.0,blue-collar,married,basic.6y,unknown,yes,yes,telephone,may,fri,nonexistent,yes,0.08417702680275554,no,false negative
+3097,37,5,999,0,1.4,93.918,-42.7,4.962,5228.1,admin.,married,university.degree,no,no,no,telephone,jul,mon,nonexistent,yes,0.10728170380747908,no,false negative

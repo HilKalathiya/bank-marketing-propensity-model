@@ -1,0 +1,21 @@
+{
+  "age": 61,
+  "job": "astronaut",
+  "marital": "married",
+  "education": "university.degree",
+  "default": "no",
+  "housing": "no",
+  "loan": "no",
+  "contact": "cellular",
+  "month": "oct",
+  "day_of_week": "tue",
+  "campaign": 1,
+  "pdays": 6,
+  "previous": 1,
+  "poutcome": "success",
+  "emp.var.rate": -3.4,
+  "cons.price.idx": 92.431,
+  "cons.conf.idx": -26.9,
+  "euribor3m": 0.754,
+  "nr.employed": 5017.5
+}

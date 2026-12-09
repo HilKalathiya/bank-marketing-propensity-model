@@ -1,0 +1,13 @@
+# Python cache and virtual environments
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Editor and notebook checkpoints
+.ipynb_checkpoints/
+.vscode/
+.idea/
+
+# Local copy of the assignment brief (not part of the submission)
+Set_E_Bank_Marketing_Candidate_Assignment.pdf

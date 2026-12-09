@@ -1,0 +1,59 @@
+{
+  "data": {
+    "rows": 4119,
+    "train_rows": 3295,
+    "test_rows": 824,
+    "positive_rate": 0.10949259529011895,
+    "features_used": 19,
+    "duration_used": false
+  },
+  "chosen_model": "Random Forest (balanced)",
+  "selection_rule": "highest mean 5-fold CV average precision on the training set",
+  "cv_average_precision_mean": 0.4430907960374325,
+  "cv_average_precision_std": 0.06971142512871586,
+  "test": {
+    "threshold": 0.49,
+    "accuracy": 0.8798543689320388,
+    "precision_yes": 0.4563106796116505,
+    "recall_yes": 0.5222222222222223,
+    "f1_yes": 0.48704663212435234,
+    "average_precision": 0.43030743975735075,
+    "roc_auc": 0.7683166818044201,
+    "confusion_matrix": {
+      "tn": 678,
+      "fp": 56,
+      "fn": 43,
+      "tp": 47
+    }
+  },
+  "test_at_threshold_0.5": {
+    "threshold": 0.5,
+    "accuracy": 0.8822815533980582,
+    "precision_yes": 0.46534653465346537,
+    "recall_yes": 0.5222222222222223,
+    "f1_yes": 0.49214659685863876,
+    "average_precision": 0.43030743975735075,
+    "roc_auc": 0.7683166818044201,
+    "confusion_matrix": {
+      "tn": 680,
+      "fp": 54,
+      "fn": 43,
+      "tp": 47
+    }
+  },
+  "test_always_no_baseline": {
+    "threshold": 0.5,
+    "accuracy": 0.8907766990291263,
+    "precision_yes": 0.0,
+    "recall_yes": 0.0,
+    "f1_yes": 0.0,
+    "average_precision": 0.10922330097087378,
+    "roc_auc": 0.5,
+    "confusion_matrix": {
+      "tn": 734,
+      "fp": 0,
+      "fn": 90,
+      "tp": 0
+    }
+  }
+}

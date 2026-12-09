@@ -1,0 +1,16 @@
+# Core: training and prediction
+scikit-learn==1.6.0
+pandas==2.2.3
+numpy==2.2.6
+# tested with 3.11.1 (needs Python 3.11+); 3.9 and 3.10 also install on Python 3.10
+matplotlib>=3.9,<3.12
+joblib==1.5.3
+
+# Optional bonus: FastAPI service (api.py) and its tests
+fastapi==0.115.5
+uvicorn==0.32.1
+pydantic==2.10.3
+httpx==0.28.1
+
+# Notebook kernel (open eda.ipynb in VS Code or Jupyter)
+ipykernel==7.3.0

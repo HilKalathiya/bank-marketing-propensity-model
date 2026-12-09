@@ -24,17 +24,24 @@
 ## Summary
 
 A propensity classifier that estimates, **before a marketing call is made**, how likely a customer is to subscribe to a term deposit.
-Only 10.95% of the 4,119 customers in the data subscribed, so the work focuses on finding that minority without using any information
+Only 10.95% of the 4,119 customers subscribed, so the work focuses on finding that minority without using any information
 that is only known after the call, in particular `duration`.
 
-| | |
-|---|---|
-| **Data** | UCI Bank Marketing, `bank-additional.csv`: 4,119 rows, 20 inputs, target `y` |
-| **Inputs used** | 19 (9 numeric, 10 categorical); `duration` excluded as post-call leakage |
-| **Validation** | 80/20 stratified split, `random_state=42`; 5-fold `StratifiedKFold` on the training part only |
-| **Final model** | Random Forest with balanced class weights, inside one scikit-learn `Pipeline` |
-| **Test result** | Average precision **0.430** (baseline 0.109), recall **0.52**, precision **0.46**, ROC AUC **0.77** |
-| **Deliverables** | `eda.ipynb`, `train.py`, `predict.py`, `model.joblib`, metrics, figures, FastAPI `/predict` |
+<div align="center">
+
+| Average precision | Recall (yes) | Precision (yes) | ROC AUC |
+|:---:|:---:|:---:|:---:|
+| **0.430** | **0.52** | **0.46** | **0.77** |
+| baseline 0.109 | 47 of 90 found | 1 in 2 calls converts | baseline 0.50 |
+
+<sub>Held-out test set, 824 customers. Random Forest with balanced class weights, threshold 0.49.</sub>
+
+</div>
+
+- **Data:** UCI Bank Marketing, `bank-additional.csv`, 4,119 rows, 20 inputs, target `y`.
+- **Inputs used:** 19 (9 numeric, 10 categorical). `duration` is excluded as post-call leakage.
+- **Validation:** 80/20 stratified split with `random_state=42`, then 5-fold `StratifiedKFold` on the training part only.
+- **Final model:** Random Forest with balanced class weights, inside a single scikit-learn `Pipeline`.
 
 ### Quick start
 
@@ -48,36 +55,38 @@ python predict.py --input example_input.json     # predicts one new customer
 
 ## Contents
 
-| Section | Assessment area | Marks |
-|---|---|---|
-| [Task 1 \| Data exploration](#task-1--data-exploration) | Exploratory data analysis | 15 |
-| [Task 2 \| Preprocessing and split](#task-2--preprocessing-and-split) | Data preprocessing | 10 |
-| [Task 3 \| Model development and cross-validation](#task-3--model-development-and-cross-validation) | Model development | 15 |
-| [Task 4 \| Evaluation and error analysis](#task-4--evaluation-and-error-analysis) | Model evaluation | 15 |
-| [Task 5 \| Model serialization and inference](#task-5--model-serialization-and-inference) | Inference and packaging | 10 |
-| [Task 6 \| README and reproducibility](#task-6--readme-and-reproducibility) | Documentation | 5 |
-| [Special reasoning question](#special-reasoning-question) | | |
-| [Optional bonus \| FastAPI /predict endpoint](#optional-bonus--fastapi-predict-endpoint) | Optional bonus | +5 |
-| [References](#references) | | |
+| | Section | Marks |
+|:---:|---|:---:|
+| 1 | [Data exploration](#task-1) | 15 |
+| 2 | [Preprocessing and split](#task-2) | 10 |
+| 3 | [Model development and cross-validation](#task-3) | 15 |
+| 4 | [Evaluation and error analysis](#task-4) | 15 |
+| 5 | [Model serialization and inference](#task-5) | 10 |
+| 6 | [README and reproducibility](#task-6) | 5 |
+| Q | [Special reasoning question](#reasoning) | |
+| B | [Optional bonus: FastAPI /predict endpoint](#bonus) | +5 |
+| | [References](#references) | |
 
----
+<br>
 
-## Task 1 | Data exploration
+<a name="task-1"></a>
 
-| Requirement | Where it is covered |
-|---|---|
-| Load the 4,119-row subset; inspect data types, counts and target labels | [1.1](#11-loading-and-inspection), `eda.ipynb` section 1 |
-| Examine missing/unknown categorical values and unusual numeric values | [1.2](#12-missing-and-unknown-values), [1.3](#13-unusual-numeric-values) |
-| Show class distribution and at least two subscription-rate plots | Figure 1, Figures 3 to 6 (six rate plots in the notebook) |
-| Identify numeric and categorical features; discuss post-event leakage | [1.5](#15-feature-types), [1.6](#16-post-event-leakage) |
+![Task 1 | Data exploration](assets/banners/task1.png)
+
+> [!NOTE]
+> **What the brief asks for, and where it is answered**
+> - [x] Load the 4,119-row subset; inspect data types, counts and target labels: [1.1](#11-loading-and-inspection)
+> - [x] Examine missing/unknown categorical values and unusual numeric values: [1.2](#12-missing-and-unknown-values), [1.3](#13-unusual-numeric-values)
+> - [x] Show the class distribution and at least two subscription-rate plots: Figure 1, Figures 3 to 6
+> - [x] Identify numeric and categorical features; discuss post-event leakage: [1.5](#15-feature-types), [1.6](#16-post-event-leakage)
 
 ### 1.1 Loading and inspection
 
-The file is semicolon-separated and read with `pd.read_csv(path, sep=";")`.
+The file is semicolon-separated and is read with `pd.read_csv(path, sep=";")`. Full details are in [`eda.ipynb`](eda.ipynb).
 
 - **4,119 rows x 21 columns** (20 inputs + target `y`), as required.
 - **No empty cells** and **no duplicate rows**.
-- Target labels: **no = 3,668 (89.05%)**, **yes = 451 (10.95%)**.
+- Target labels: **no = 3,668 (89.05%)** and **yes = 451 (10.95%)**.
 
 ### 1.2 Missing and unknown values
 
@@ -89,31 +98,24 @@ There are no empty cells, but six categorical fields use the text `"unknown"` fo
 <td width="50%"><img src="figures/unknown_values.png" alt="Unknown values per field"></td>
 </tr>
 <tr>
-<td align="center"><b>Figure 1.</b> Class distribution.</td>
-<td align="center"><b>Figure 2.</b> Fields containing "unknown".</td>
+<td align="center"><b>Figure 1.</b> Class distribution</td>
+<td align="center"><b>Figure 2.</b> Fields containing "unknown"</td>
 </tr>
 </table>
 
-| Field | "unknown" rows | Share |
-|---|---|---|
-| `default` | 803 | 19.5% |
-| `education` | 167 | 4.05% |
-| `housing` | 105 | 2.5% |
-| `loan` | 105 | 2.5% |
-| `job` | 39 | 0.9% |
-| `marital` | 11 | 0.3% |
+- `default` is unknown for **803 rows (19.5%)**, followed by `education` 167, `housing` 105, `loan` 105, `job` 39 and `marital` 11.
+- `default = "yes"` appears only once, so this field is really "no" vs "unknown".
+- Customers with `default = "unknown"` subscribe at about 6%, against 12% for "no", so the missingness itself carries signal.
 
-`default = "yes"` appears only once. Customers with `default = "unknown"` subscribe at about 6%, against 12% for "no", so the missingness
-itself carries signal. **Decision:** keep `"unknown"` as its own category.
+**Decision:** keep `"unknown"` as its own category instead of dropping rows or filling it in.
 
 ### 1.3 Unusual numeric values
 
-| Field | Observation | Handling |
-|---|---|---|
-| `pdays` | **999 in 96.1% of rows**: a code for "never contacted before", not a number of days. Real values are 0 to 21 | Pipeline step adds a `previously_contacted` flag and replaces 999 with -1 |
-| `campaign` | Right-skewed: median 2, maximum 35; 87 customers contacted more than 10 times | Genuine values, kept and scaled |
-| `age` | 18 to 88; customers aged 60+ are few but subscribe far more often | Kept |
-| Economic indicators | Only 10 to 26 distinct values each (monthly or quarterly figures) | Kept and scaled |
+- **`pdays`** is **999 in 96.1% of rows**. This is a code for "never contacted before", not a number of days; real values are 0 to 21.
+  *Handling:* a pipeline step adds a `previously_contacted` flag and replaces 999 with -1.
+- **`campaign`** is right-skewed: median 2, maximum 35, and 87 customers were contacted more than 10 times. These are genuine values, so they are kept and scaled.
+- **`age`** ranges from 18 to 88. Customers aged 60 and over are few but subscribe far more often.
+- **Economic indicators** take only 10 to 26 distinct values each, because they are monthly or quarterly figures.
 
 ### 1.4 Subscription rates
 
@@ -123,34 +125,30 @@ itself carries signal. **Decision:** keep `"unknown"` as its own category.
 <td width="50%"><img src="figures/rate_by_job.png" alt="Rate by job"></td>
 </tr>
 <tr>
-<td align="center"><b>Figure 3.</b> By previous campaign outcome.</td>
-<td align="center"><b>Figure 4.</b> By job.</td>
+<td align="center"><b>Figure 3.</b> By previous campaign outcome</td>
+<td align="center"><b>Figure 4.</b> By job</td>
 </tr>
 <tr>
 <td><img src="figures/rate_by_month.png" alt="Rate by month"></td>
 <td><img src="figures/rate_by_campaign.png" alt="Rate by contacts"></td>
 </tr>
 <tr>
-<td align="center"><b>Figure 5.</b> By month of contact.</td>
-<td align="center"><b>Figure 6.</b> By contacts in this campaign.</td>
+<td align="center"><b>Figure 5.</b> By month of contact</td>
+<td align="center"><b>Figure 6.</b> By contacts in this campaign</td>
 </tr>
 </table>
 
-| Finding | Evidence |
-|---|---|
-| A past success is the strongest single signal | 64.8% subscribe after a previous success, against 8.3% for customers never contacted |
-| Some occupations respond far more | Students 23.2%, retired 22.9%; blue-collar 6.9%, entrepreneurs 5.4% |
-| Busy months convert worst | May has the most calls (1,378) and the lowest rate (6.5%); March is 58.3%, but from only 48 calls |
-| Repeated calls bring diminishing returns | 12.4% after one contact, about 1% after more than ten |
-| Economic period matters | 44% subscribe when Euribor is below 1%; under 5% when it is above 4% |
-| Channel matters | Mobile 14.1% vs landline 5.2% |
+- **A past success is the strongest single signal:** 64.8% subscribe after a previous success, against 8.3% for customers never contacted.
+- **Some occupations respond far more:** students 23.2% and retired 22.9%, against blue-collar 6.9% and entrepreneurs 5.4%.
+- **Busy months convert worst:** May has the most calls (1,378) and the lowest rate (6.5%). March reaches 58.3%, but from only 48 calls.
+- **Repeated calls bring diminishing returns:** 12.4% after one contact, about 1% after more than ten.
+- **The economic period matters:** 44% subscribe when Euribor is below 1%, under 5% when it is above 4%.
+- **The channel matters:** mobile converts at 14.1%, landline at 5.2%.
 
 ### 1.5 Feature types
 
-| Type | Count | Fields |
-|---|---|---|
-| Numeric | 10 | `age`, `duration`, `campaign`, `pdays`, `previous`, `emp.var.rate`, `cons.price.idx`, `cons.conf.idx`, `euribor3m`, `nr.employed` |
-| Categorical | 10 | `job`, `marital`, `education`, `default`, `housing`, `loan`, `contact`, `month`, `day_of_week`, `poutcome` |
+- **Numeric (10):** `age`, `duration`, `campaign`, `pdays`, `previous`, `emp.var.rate`, `cons.price.idx`, `cons.conf.idx`, `euribor3m`, `nr.employed`
+- **Categorical (10):** `job`, `marital`, `education`, `default`, `housing`, `loan`, `contact`, `month`, `day_of_week`, `poutcome`
 
 After removing `duration`, the model uses **9 numeric + 10 categorical = 19 inputs**.
 
@@ -159,42 +157,47 @@ After removing `duration`, the model uses **9 numeric + 10 categorical = 19 inpu
 The model is used **when planning a call**, so every input must be known at that moment.
 
 <p align="center"><img src="figures/duration_leakage.png" width="60%" alt="Duration by outcome"></p>
-<p align="center"><b>Figure 7.</b> Call duration by outcome: median 458 s for "yes", 165 s for "no".</p>
+<p align="center"><b>Figure 7.</b> Call duration by outcome: median 458 s for "yes", 165 s for "no"</p>
 
-| Field | Known before the call? | Decision |
-|---|---|---|
-| `duration` | No, it is measured during the call | **Excluded** |
-| `campaign` | Mostly: it counts contacts including the last one; at planning time the count so far is known | Kept; noted as a limitation |
-| `pdays`, `previous`, `poutcome` | Yes, they describe earlier campaigns | Kept |
-| `contact`, `month`, `day_of_week` | Yes, they are part of the call plan | Kept |
-| Economic indicators | Yes, they are published figures for the period | Kept |
-| Client fields | Yes, they come from the customer record | Kept |
+- **`duration`**: not known before the call, because it is measured during the call. **Excluded.**
+- **`campaign`**: mostly known. It counts contacts including the last one; at planning time the count so far is known. Kept, and noted as a limitation.
+- **`pdays`, `previous`, `poutcome`**: known, because they describe earlier campaigns. Kept.
+- **`contact`, `month`, `day_of_week`**: known, because they are part of the call plan. Kept.
+- **Economic indicators and client fields**: known, because they are published figures and customer records. Kept.
 
----
+<div align="right"><a href="#contents">Back to contents</a></div>
 
-## Task 2 | Preprocessing and split
+<br>
 
-| Requirement | Where it is covered |
-|---|---|
-| Exclude `duration`; document why it is unusable pre-call | [2.1](#21-excluding-duration) |
-| 80/20 stratified split with `random_state=42` | [2.2](#22-traintest-split) |
-| `ColumnTransformer` with `OneHotEncoder(handle_unknown="ignore")` and numeric preprocessing | [2.3](#23-preprocessing-pipeline) |
-| All learned transforms inside Pipelines | [2.3](#23-preprocessing-pipeline), `bank_utils.build_pipeline` |
+<a name="task-2"></a>
+
+![Task 2 | Preprocessing and split](assets/banners/task2.png)
+
+> [!NOTE]
+> **What the brief asks for, and where it is answered**
+> - [x] Exclude `duration` and document why it is unusable for a pre-call prediction: [2.1](#21-excluding-duration)
+> - [x] Create an 80/20 stratified split with `random_state=42`: [2.2](#22-traintest-split)
+> - [x] Use `ColumnTransformer` with `OneHotEncoder(handle_unknown="ignore")` and numeric preprocessing: [2.3](#23-preprocessing-pipeline)
+> - [x] Keep all learned transforms inside Pipelines: [2.3](#23-preprocessing-pipeline)
 
 ### 2.1 Excluding duration
 
 `duration` is the length of the call in seconds. It is only known **after the call has ended**, and a call of 0 seconds always means "no".
-It is strongly related to the outcome only because an interested customer stays on the line longer, so it partly *contains* the answer.
+It looks predictive only because an interested customer stays on the line longer, so it partly *contains* the answer.
 
-Measured effect (Logistic Regression, 5-fold CV on the training split):
+The measured effect, using Logistic Regression with 5-fold CV on the training split:
+
+<div align="center">
 
 | Inputs | Average precision | ROC AUC |
-|---|---|---|
+|---|:---:|:---:|
 | With `duration` (leaky) | 0.607 | 0.930 |
 | Without `duration` (used) | 0.426 | 0.767 |
 
-That gain could never be reproduced when planning calls. `duration` is therefore removed from the inputs, `train.py` asserts that
-the fitted model does not use it, and `predict.py` does not ask for it.
+</div>
+
+That gain could never be reproduced when planning calls. `duration` is therefore removed from the inputs. `train.py` asserts that the
+fitted model does not use it, and `predict.py` does not ask for it.
 
 ### 2.2 Train/test split
 
@@ -202,10 +205,14 @@ the fitted model does not use it, and `predict.py` does not ask for it.
 train_test_split(X, y, test_size=0.20, stratify=y, random_state=42)
 ```
 
+<div align="center">
+
 | Part | Rows | "yes" | Share "yes" |
-|---|---|---|---|
+|---|:---:|:---:|:---:|
 | Train | 3,295 | 361 | 10.96% |
 | Test | 824 | 90 | 10.92% |
+
+</div>
 
 The test part is used **once**, for the final evaluation in Task 4.
 
@@ -222,82 +229,90 @@ flowchart LR
     F --> G[P yes]
 ```
 
-<p align="center"><b>Figure 8.</b> One <code>Pipeline</code> holds every learned step; it is cross-validated, fitted and saved as a whole.</p>
+<p align="center"><b>Figure 8.</b> A single <code>Pipeline</code> holds every learned step. It is cross-validated, fitted and saved as a whole.</p>
 
-| Step | Choice | Reason |
-|---|---|---|
-| `pdays` | Add `previously_contacted` (0/1); replace 999 with -1 | 999 is a code; as a number it would distort scaling |
-| Numeric | `SimpleImputer(strategy="median")` then `StandardScaler()` | Safety net for incomplete records; puts features on one scale for Logistic Regression |
-| Categorical | `SimpleImputer(strategy="constant", fill_value="unknown")` then `OneHotEncoder(handle_unknown="ignore")` | Keeps "unknown" as a real category; unseen categories become all zeros instead of an error |
-| Leakage control | Everything inside `Pipeline` | In each CV fold the imputers, scaler and encoder see only that fold's training rows |
+- **`pdays` step:** adds `previously_contacted` (0/1) and replaces 999 with -1, so the code does not distort scaling.
+- **Numeric columns:** `SimpleImputer(strategy="median")`, then `StandardScaler()`. The imputer is a safety net for incomplete records at prediction time.
+- **Categorical columns:** `SimpleImputer(strategy="constant", fill_value="unknown")`, then `OneHotEncoder(handle_unknown="ignore")`. An unseen category becomes all zeros instead of an error.
+- **Leakage control:** every step lives inside the `Pipeline`, so in each CV fold the imputers, scaler and encoder see only that fold's training rows.
 
----
+<div align="right"><a href="#contents">Back to contents</a></div>
 
-## Task 3 | Model development and cross-validation
+<br>
 
-| Requirement | Where it is covered |
-|---|---|
-| Train Dummy, Logistic Regression and Random Forest | [3.1](#31-models) |
-| 5-fold `StratifiedKFold(shuffle=True, random_state=42)` | [3.2](#32-cross-validation-results) |
-| Compare CV scores; discuss class imbalance | [3.2](#32-cross-validation-results), [3.3](#33-effect-of-class-imbalance) |
+<a name="task-3"></a>
+
+![Task 3 | Model development and cross-validation](assets/banners/task3.png)
+
+> [!NOTE]
+> **What the brief asks for, and where it is answered**
+> - [x] Train Dummy, Logistic Regression and Random Forest models: [3.1](#31-models)
+> - [x] Use 5-fold `StratifiedKFold(shuffle=True, random_state=42)`: [3.2](#32-cross-validation-results)
+> - [x] Compare cross-validation scores and discuss the effect of class imbalance: [3.2](#32-cross-validation-results), [3.3](#33-effect-of-class-imbalance)
 
 ### 3.1 Models
 
-| Model | Configuration | Role |
-|---|---|---|
-| Dummy | `strategy="most_frequent"` | Lower bound: always predicts "no" |
-| Logistic Regression | `max_iter=2000`, no class weights | Shows what happens when the imbalance is ignored |
-| Logistic Regression | `class_weight="balanced"` | Linear, interpretable candidate |
-| Random Forest | 300 trees, `min_samples_leaf=5`, `class_weight="balanced_subsample"` | Non-linear candidate |
+- **Dummy** (`strategy="most_frequent"`): the lower bound. It always predicts "no".
+- **Logistic Regression, no class weights:** shows what happens when the imbalance is ignored.
+- **Logistic Regression** (`class_weight="balanced"`): the linear, interpretable candidate.
+- **Random Forest** (300 trees, `min_samples_leaf=5`, `class_weight="balanced_subsample"`): the non-linear candidate.
 
 ### 3.2 Cross-validation results
 
-`StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` on the 3,295 training rows. Mean ± standard deviation over the folds, threshold 0.5.
+The scores come from `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` on the 3,295 training rows. Each cell shows the mean ± standard deviation over the 5 folds, at threshold 0.5.
 
-| Model | Accuracy | Precision (yes) | Recall (yes) | F1 (yes) | Average precision | ROC AUC |
-|---|---|---|---|---|---|---|
-| Dummy (most frequent) | 0.890 ± 0.001 | 0.000 ± 0.000 | 0.000 ± 0.000 | 0.000 ± 0.000 | 0.110 ± 0.001 | 0.500 ± 0.000 |
-| Logistic Regression (no class weights) | 0.899 ± 0.007 | 0.594 ± 0.074 | 0.236 ± 0.072 | 0.333 ± 0.080 | 0.434 ± 0.066 | 0.770 ± 0.038 |
-| Logistic Regression (balanced) | 0.815 ± 0.012 | 0.321 ± 0.019 | 0.615 ± 0.064 | 0.421 ± 0.026 | 0.430 ± 0.066 | 0.766 ± 0.036 |
-| **Random Forest (balanced)** | 0.873 ± 0.016 | 0.441 ± 0.054 | 0.560 ± 0.076 | **0.492 ± 0.056** | **0.443 ± 0.070** | 0.771 ± 0.031 |
+| Model | Accuracy | Precision | Recall | F1 | Avg. precision | ROC AUC |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Dummy | 0.890 ± 0.001 | 0.000 | 0.000 | 0.000 | 0.110 ± 0.001 | 0.500 |
+| LogReg, no weights | 0.899 ± 0.007 | 0.594 ± 0.074 | 0.236 ± 0.072 | 0.333 ± 0.080 | 0.434 ± 0.066 | 0.770 ± 0.038 |
+| LogReg, balanced | 0.815 ± 0.012 | 0.321 ± 0.019 | 0.615 ± 0.064 | 0.421 ± 0.026 | 0.430 ± 0.066 | 0.766 ± 0.036 |
+| **Random Forest, balanced** | 0.873 ± 0.016 | 0.441 ± 0.054 | 0.560 ± 0.076 | **0.492 ± 0.056** | **0.443 ± 0.070** | 0.771 ± 0.031 |
+
+<sub>Precision, recall and F1 are for the class "yes". Per-fold scores are in <code>results/cv_folds.csv</code>.</sub>
 
 <p align="center"><img src="figures/cv_model_comparison.png" width="85%" alt="Cross-validation comparison"></p>
-<p align="center"><b>Figure 9.</b> Cross-validation comparison; whiskers show one standard deviation across folds.</p>
-
-Per-fold scores are in `results/cv_folds.csv`.
+<p align="center"><b>Figure 9.</b> Cross-validation comparison. Whiskers show one standard deviation across folds.</p>
 
 ### 3.3 Effect of class imbalance
 
-- The **Dummy** model is 89% accurate and finds no subscribers at all.
-- **Logistic Regression without weights** is the most *accurate* model (0.899), yet finds fewer than a quarter of subscribers (recall 0.24).
+- The **Dummy** model is 89% accurate but finds no subscribers at all.
+- **Logistic Regression without weights** is the most *accurate* model (0.899), yet it finds fewer than a quarter of subscribers (recall 0.24).
 - With **`class_weight="balanced"`**, each "yes" row counts about eight times as much in training. Recall rises to about 0.6, while precision and accuracy fall.
-- **Average precision barely moves** (0.434 vs 0.430): class weights shift the decision point, not how well customers are ranked.
+- **Average precision barely moves** (0.434 vs 0.430). Class weights shift the decision point; they do not change how well customers are ranked.
 
-So accuracy rewards ignoring the minority class. Models are compared on average precision, F1, recall and precision for "yes".
+Accuracy rewards ignoring the minority class, so the models are compared on average precision, F1, recall and precision for "yes".
 
----
+<div align="right"><a href="#contents">Back to contents</a></div>
 
-## Task 4 | Evaluation and error analysis
+<br>
 
-| Requirement | Where it is covered |
-|---|---|
-| Accuracy, precision/recall/F1 for "yes", confusion matrix, average precision | [4.1](#41-test-set-metrics) |
-| Why "always no" has high accuracy but low business value | [4.2](#42-why-always-no-is-useless) |
-| Justify model choice; effect of threshold on outreach workload | [4.3](#43-model-choice), [4.4](#44-threshold-and-outreach-workload) |
-| Misclassification example | [4.5](#45-misclassification-examples) |
+<a name="task-4"></a>
+
+![Task 4 | Evaluation and error analysis](assets/banners/task4.png)
+
+> [!NOTE]
+> **What the brief asks for, and where it is answered**
+> - [x] Report accuracy, precision/recall/F1 for "yes", the confusion matrix and average precision: [4.1](#41-test-set-metrics)
+> - [x] Explain why "always no" can have high accuracy but low business value: [4.2](#42-why-always-no-is-useless)
+> - [x] Justify the model choice and show how the threshold affects outreach workload: [4.3](#43-model-choice), [4.4](#44-threshold-and-outreach-workload)
+> - [x] Explain a misclassification: [4.5](#45-misclassification-examples)
 
 ### 4.1 Test-set metrics
 
-Random Forest (balanced), threshold 0.49, evaluated once on the 824 held-out customers (90 yes).
+These are the results for the Random Forest (balanced) at threshold 0.49, evaluated once on the 824 held-out customers (90 of them "yes").
 
-| Metric | Model | Always "no" baseline |
-|---|---|---|
+<div align="center">
+
+| Metric | Model | Always "no" |
+|---|:---:|:---:|
 | Accuracy | 0.880 | 0.891 |
-| Precision (yes) | 0.456 | 0.000 |
-| Recall (yes) | 0.522 | 0.000 |
-| F1 (yes) | 0.487 | 0.000 |
-| Average precision | 0.430 | 0.109 |
-| ROC AUC | 0.768 | 0.500 |
+| Precision (yes) | **0.456** | 0.000 |
+| Recall (yes) | **0.522** | 0.000 |
+| F1 (yes) | **0.487** | 0.000 |
+| Average precision | **0.430** | 0.109 |
+| ROC AUC | **0.768** | 0.500 |
+
+</div>
 
 <table>
 <tr>
@@ -305,78 +320,84 @@ Random Forest (balanced), threshold 0.49, evaluated once on the 824 held-out cus
 <td width="54%"><img src="figures/precision_recall_curve.png" alt="Precision-recall curve"></td>
 </tr>
 <tr>
-<td align="center"><b>Figure 10.</b> Confusion matrix.</td>
-<td align="center"><b>Figure 11.</b> Precision-recall curve.</td>
+<td align="center"><b>Figure 10.</b> Confusion matrix: TN 678, FP 56, FN 43, TP 47</td>
+<td align="center"><b>Figure 11.</b> Precision-recall curve</td>
 </tr>
 </table>
-
-| | Predicted no | Predicted yes |
-|---|---|---|
-| **Actual no** | 678 (TN) | 56 (FP) |
-| **Actual yes** | 43 (FN) | 47 (TP) |
 
 Test scores are close to the CV estimates (average precision 0.430 vs 0.443, F1 0.487 vs 0.492), so the model is not overfitting.
 
 ### 4.2 Why "always no" is useless
 
-The always-"no" baseline is *more* accurate than the model (0.891 vs 0.880), because 89% of customers say no. But it recommends
-no calls and finds **none** of the 90 subscribers, so it brings no business value. The model calls 103 people (12.5% of the list) and finds 47 subscribers:
-about **1 in 2 calls converts**, against **1 in 9** for random calling. For a campaign, recall, precision and average precision for "yes"
-are the measures that matter.
+The always-"no" baseline is *more* accurate than the model (0.891 vs 0.880), because 89% of customers say no. But it recommends no
+calls and finds **none** of the 90 subscribers, so it has no business value.
+
+The model calls 103 people (12.5% of the list) and finds 47 subscribers. That is about **1 in 2 calls converting**, against **1 in 9**
+for random calling. For a campaign, recall, precision and average precision for "yes" are the measures that matter.
 
 ### 4.3 Model choice
 
-- **Rule, fixed in advance:** highest mean CV average precision, because it measures ranking quality independent of any threshold and is not inflated by the majority class.
-- **Result:** Random Forest 0.443 vs Logistic Regression 0.430. It also has the best CV F1 (0.492 vs 0.421).
-- **Caveat:** the gap is within one standard deviation, so the two are close. Logistic Regression is a simpler, more explainable alternative.
+- **Rule, fixed in advance:** pick the highest mean CV average precision. It measures ranking quality independent of any threshold and is not inflated by the majority class.
+- **Result:** Random Forest scores 0.443 against 0.430 for Logistic Regression. It also has the best CV F1 (0.492 vs 0.421).
+- **Caveat:** the gap is within one standard deviation, so the two models are close. Logistic Regression is a simpler, more explainable alternative.
 - **Threshold 0.49:** chosen to maximise F1 on *out-of-fold* training predictions (`cross_val_predict`), before the test set was used.
 
 ### 4.4 Threshold and outreach workload
 
-| Threshold | Customers called | Share of list | Subscribers found | Precision | Recall | Calls per subscriber |
-|---|---|---|---|---|---|---|
-| 0.20 | 413 | 50.1% | 68 of 90 | 0.165 | 0.756 | 6.1 |
-| 0.30 | 204 | 24.8% | 58 of 90 | 0.284 | 0.644 | 3.5 |
-| 0.40 | 139 | 16.9% | 52 of 90 | 0.374 | 0.578 | 2.7 |
-| **0.49 (chosen)** | **103** | **12.5%** | **47 of 90** | **0.456** | **0.522** | **2.2** |
-| 0.60 | 79 | 9.6% | 38 of 90 | 0.481 | 0.422 | 2.1 |
-| 0.70 | 54 | 6.6% | 27 of 90 | 0.500 | 0.300 | 2.0 |
+<div align="center">
+
+| Threshold | Customers called | Subscribers found | Precision | Recall | Calls per sale |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| 0.20 | 413 (50.1%) | 68 of 90 | 0.165 | 0.756 | 6.1 |
+| 0.30 | 204 (24.8%) | 58 of 90 | 0.284 | 0.644 | 3.5 |
+| 0.40 | 139 (16.9%) | 52 of 90 | 0.374 | 0.578 | 2.7 |
+| **0.49** | **103 (12.5%)** | **47 of 90** | **0.456** | **0.522** | **2.2** |
+| 0.60 | 79 (9.6%) | 38 of 90 | 0.481 | 0.422 | 2.1 |
+| 0.70 | 54 (6.6%) | 27 of 90 | 0.500 | 0.300 | 2.0 |
+
+</div>
 
 <p align="center"><img src="figures/threshold_workload.png" width="75%" alt="Threshold vs workload"></p>
-<p align="center"><b>Figure 12.</b> Recall, precision and call volume against the threshold (test set).</p>
+<p align="center"><b>Figure 12.</b> Recall, precision and call volume against the threshold (test set)</p>
 
-- **Lower threshold:** a longer call list, more subscribers found, more wasted calls. At 0.20 the team calls half the list and finds three quarters of subscribers.
-- **Higher threshold:** fewer, better-targeted calls but more missed subscribers. At 0.70 only 54 calls are made, but 70% of subscribers are missed.
+- **A lower threshold** gives a longer call list: more subscribers are found, but more calls are wasted. At 0.20 the team calls half the list and finds three quarters of the subscribers.
+- **A higher threshold** gives fewer, better-targeted calls, but more subscribers are missed. At 0.70 only 54 calls are made, and 70% of subscribers are missed.
 - The threshold is stored in `model_meta.json`, so it can be matched to call-centre capacity without retraining.
 
 ### 4.5 Misclassification examples
 
 The most confident mistakes are saved in `results/misclassified_examples.csv`.
 
-| Case | P(yes) | Profile | Why the model was wrong |
-|---|---|---|---|
-| **False positive**, row 673 | 0.88 | 25, admin, previous campaign *success*, last contact 1 day earlier, mobile, September, Euribor 0.81% | Every strong pre-call signal says yes (64.8% of previous successes subscribe again), but a third of such customers still decline for reasons not in the data. |
-| **False negative**, row 3199 | 0.08 | 30, technician, never contacted, landline, May, Euribor 4.86% | Every condition sits in the lowest-rate groups (May 6.5%, landline 5.2%). Only information from the call itself would reveal the interest, which the model must not use. |
+> **False positive (row 673): predicted "yes" with probability 0.88, but the customer said "no".**
+> This is a 25-year-old admin worker whose previous campaign was a *success*. They were last contacted 1 day earlier, reached by mobile in September, while Euribor was 0.81%.
+> Every strong pre-call signal says yes, since 64.8% of previous successes subscribe again. But about a third of such customers still decline, for reasons that are not in the data.
+
+> **False negative (row 3199): predicted "no" with probability 0.08, but the customer said "yes".**
+> This is a 30-year-old technician, never contacted before, reached by landline in May, while Euribor was 4.86%.
+> Every condition sits in the lowest-rate groups (May 6.5%, landline 5.2%). Only information from the call itself would reveal the interest, and the model must not use that.
 
 <p align="center"><img src="figures/feature_importance.png" width="62%" alt="Feature importance"></p>
-<p align="center"><b>Figure 13.</b> Top 15 features of the final model (impurity-based importance).</p>
+<p align="center"><b>Figure 13.</b> Top 15 features of the final model (impurity-based importance)</p>
 
----
+<div align="right"><a href="#contents">Back to contents</a></div>
 
-## Task 5 | Model serialization and inference
+<br>
 
-| Requirement | Where it is covered |
-|---|---|
-| Save the complete fitted Pipeline via joblib | [5.1](#51-saved-model) |
-| `predict.py` accepts a record with all allowed features | [5.2](#52-predictpy) |
-| Return yes/no and probability; handle unseen categories | [5.2](#52-predictpy), [5.3](#53-robustness) |
-| Show inference does not need `duration` | [5.3](#53-robustness) |
+<a name="task-5"></a>
+
+![Task 5 | Model serialization and inference](assets/banners/task5.png)
+
+> [!NOTE]
+> **What the brief asks for, and where it is answered**
+> - [x] Save the complete fitted preprocessing/model Pipeline via joblib: [5.1](#51-saved-model)
+> - [x] Implement `predict.py` accepting a customer record with all required features: [5.2](#52-predictpy)
+> - [x] Return yes/no and the estimated probability; handle unseen categories without crashing: [5.2](#52-predictpy)
+> - [x] Show that inference does not require `duration`: [5.3](#53-robustness)
 
 ### 5.1 Saved model
 
-`train.py` saves the **whole fitted Pipeline** (pdays step + imputers + scaler + encoder + Random Forest) with
-`joblib.dump(pipeline, "model.joblib")`. Raw customer records go straight in; no separate preprocessing is needed.
-`model_meta.json` stores the model name, the decision threshold and the 19 required features.
+`train.py` saves the **whole fitted Pipeline** with `joblib.dump(pipeline, "model.joblib")`. It contains the pdays step, the imputers, the scaler, the encoder and the Random Forest.
+Raw customer records go straight in, with no separate preprocessing. `model_meta.json` stores the model name, the decision threshold and the 19 required features.
 
 ### 5.2 predict.py
 
@@ -403,35 +424,35 @@ note: Unseen category handled safely (treated as no known value): job='astronaut
 
 ### 5.3 Robustness
 
-| Input case | Behaviour |
-|---|---|
-| All 19 fields present | Prints `yes`/`no`, the probability of yes, and the threshold |
-| Unseen category | Predicts normally; prints a note naming the field |
-| **No `duration` field** | **Works: `duration` is not a model input** (`example_input.json` has none) |
-| `duration` included anyway | Ignored, with a note; the probability is identical |
-| Missing field | Stops with a clear error listing the missing fields |
-| Non-numeric value in a numeric field | Stops with a clear error naming the field |
+- **All 19 fields present:** prints `yes`/`no`, the probability of yes, and the threshold.
+- **No `duration` field:** works, because `duration` is not a model input. `example_input.json` has no `duration`.
+- **`duration` included anyway:** ignored, with a note. The probability is identical.
+- **Unseen category:** predicts normally and prints a note naming the field.
+- **Missing field:** stops with a clear error listing the missing fields.
+- **Non-numeric value in a numeric field:** stops with a clear error naming the field.
 
-These cases are covered by automated tests in `tests/test_predict.py`, including a check that the saved model's input columns are exactly the 19 allowed features.
+All of these cases are covered by automated tests in `tests/test_predict.py`. The tests include a check that the saved model's input columns are exactly the 19 allowed features.
 
----
+<div align="right"><a href="#contents">Back to contents</a></div>
 
-## Task 6 | README and reproducibility
+<br>
 
-| Requirement | Where it is covered |
-|---|---|
-| System requirements and installation | [6.1](#61-system-requirements), [6.2](#62-installation) |
-| Exact commands to train and predict | [6.3](#63-commands) |
-| Dataset source, CV results, final metrics, decisions, limitations | [6.4](#64-dataset), Task 3, Task 4, Task 2, [6.6](#66-known-limitations) |
+<a name="task-6"></a>
+
+![Task 6 | README and reproducibility](assets/banners/task6.png)
+
+> [!NOTE]
+> **What the brief asks for, and where it is answered**
+> - [x] Include system requirements and dependency installation instructions: [6.1](#61-system-requirements), [6.2](#62-installation)
+> - [x] Include the exact commands to run training and make a new prediction: [6.3](#63-commands)
+> - [x] Document the dataset source, CV results, final metrics, decisions and known limitations: [6.4](#64-dataset), [Task 3](#task-3), [Task 4](#task-4), [Task 2](#task-2), [6.6](#66-known-limitations)
 
 ### 6.1 System requirements
 
-| Item | Requirement |
-|---|---|
-| Operating system | Windows, macOS or Linux (developed on Windows 11) |
-| Python | 3.10 or later (developed with 3.12.5) |
-| Hardware | CPU only; training takes about 10 seconds |
-| Dependencies | Pinned in [`requirements.txt`](requirements.txt) |
+- **Operating system:** Windows, macOS or Linux (developed on Windows 11).
+- **Python:** 3.10 or later (developed with 3.12.5).
+- **Hardware:** CPU only. Training takes about 10 seconds.
+- **Dependencies:** pinned in [`requirements.txt`](requirements.txt).
 
 ### 6.2 Installation
 
@@ -450,18 +471,19 @@ python predict.py --input example_input.json        # predict one new customer
 python -m unittest discover -s tests -v             # run the 8 automated checks
 ```
 
-To view or re-run the analysis, run `python train.py` first, then open `eda.ipynb` in VS Code, or install Jupyter with
+To view or re-run the analysis, run `python train.py` first. Then open `eda.ipynb` in VS Code, or install Jupyter with
 `pip install notebook` and run `jupyter notebook eda.ipynb`. Every random step uses `random_state=42`, so repeated runs give identical numbers.
 
 ### 6.4 Dataset
 
 - **Source:** UCI Machine Learning Repository, *Bank Marketing*, https://archive.ics.uci.edu/dataset/222/bank+marketing (CC BY 4.0).
-- **File:** `bank-additional.csv` from `bank-additional.zip`, placed at `data/bank-additional.csv`. Separator `;`.
+- **File:** `bank-additional.csv` from `bank-additional.zip`, placed at `data/bank-additional.csv`. The separator is `;`.
 
 ### 6.5 Repository structure
 
 ```
 bank-marketing-propensity-model/
+├── assets/banners/                # section headers for this README
 ├── data/
 │   └── bank-additional.csv        # UCI dataset, 4,119 rows
 ├── figures/                       # all charts, produced by the code
@@ -488,19 +510,21 @@ bank-marketing-propensity-model/
 
 ### 6.6 Known limitations
 
-| Limitation | Possible next step |
-|---|---|
-| Small sample: 451 subscribers; scores vary across folds (average precision std about 0.07) | Train on the full 41,188-row `bank-additional-full.csv` |
-| Economic indicators are strong but describe 2008 to 2010 | Retrain on recent campaigns; validate with a time-based split |
-| `campaign` includes the current contact, so it is slightly optimistic at planning time | Use "contacts so far" when such a log exists |
-| Probabilities are not calibrated (class weights push scores up) | Apply `CalibratedClassifierCV` if exact probabilities are needed |
-| Small groups (March, December under 50 calls) give uncertain rates | Pool rare categories |
-| Impurity importance favours numeric fields | Use permutation importance or SHAP |
-| One bank, one country | Validate on other institutions before reuse |
+- **Small sample:** only 451 subscribers, and scores vary across folds (average precision std about 0.07). *Next step:* train on the full 41,188-row `bank-additional-full.csv`.
+- **Time-bound economics:** the economic indicators are strong but describe 2008 to 2010. *Next step:* retrain on recent campaigns and validate with a time-based split.
+- **`campaign` is slightly optimistic:** it includes the current contact. *Next step:* use "contacts so far" when such a log exists.
+- **Uncalibrated probabilities:** class weights push scores upwards. *Next step:* apply `CalibratedClassifierCV` if exact probabilities are needed.
+- **Small groups:** March and December have under 50 calls each, so their rates are uncertain.
+- **Importance bias:** impurity importance favours numeric fields. *Next step:* use permutation importance or SHAP.
+- **One bank, one country:** validate on other institutions before reuse.
 
----
+<div align="right"><a href="#contents">Back to contents</a></div>
 
-## Special reasoning question
+<br>
+
+<a name="reasoning"></a>
+
+![Special reasoning question](assets/banners/reasoning.png)
 
 > *What is the difference between a feature that is correlated with the target and a feature that is unavailable at the time of prediction?*
 
@@ -509,14 +533,19 @@ legitimate, however strong the link. `poutcome = success` (64.8% subscribe) and 
 
 A feature **unavailable at prediction time** is recorded only **during or after** the event being predicted. Here that is `duration`,
 which exists only once the call has ended. It looks highly predictive because it partly *contains* the outcome: interested customers stay
-on the line longer. Training with it inflates validation scores (average precision 0.61 instead of 0.43) and produces a model that cannot
+on the line longer. Training with it inflates validation scores (average precision 0.61 instead of 0.43). It also produces a model that cannot
 run in practice, because the value never exists when the decision is made.
 
-**The test is not "how strongly does it correlate?" but "would I have this value at the moment I need to decide?"**
+> [!IMPORTANT]
+> The test is not *"how strongly does it correlate?"* but *"would I have this value at the moment I need to decide?"*
 
----
+<div align="right"><a href="#contents">Back to contents</a></div>
 
-## Optional bonus | FastAPI /predict endpoint
+<br>
+
+<a name="bonus"></a>
+
+![Optional bonus | FastAPI /predict endpoint](assets/banners/bonus.png)
 
 `api.py` serves the same saved model.
 
@@ -524,7 +553,7 @@ run in practice, because the value never exists when the decision is made.
 uvicorn api:app --reload
 ```
 
-Interactive documentation: http://127.0.0.1:8000/docs
+Interactive documentation is served at http://127.0.0.1:8000/docs.
 
 ```bash
 # macOS / Linux / Git Bash
@@ -538,12 +567,12 @@ Invoke-RestMethod -Uri http://127.0.0.1:8000/predict -Method Post -ContentType "
 {"prediction": "no", "probability_yes": 0.1304, "threshold": 0.49, "model": "Random Forest (balanced)", "notes": []}
 ```
 
-| Endpoint | Method | Purpose |
-|---|---|---|
-| `/predict` | POST | Score one customer (same JSON as `example_input.json`) |
-| `/health` | GET | Service status and model name |
+- **`POST /predict`** scores one customer, using the same JSON as `example_input.json`.
+- **`GET /health`** returns the service status and model name.
 
 Requests with missing fields are rejected with HTTP 422. Both endpoints are covered by `tests/test_predict.py`.
+
+<div align="right"><a href="#contents">Back to contents</a></div>
 
 ---
 
